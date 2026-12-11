@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>neu-tradfi — IBKR ↔ Hyperliquid xyz:* Dashboard</title>
+  <style>
+    :root { --bg: #0b101b; --card: #121a2b; --border: #22304d; --text: #e2e8f0; --muted: #8b9bb4; --green: #22c55e; --red: #ef4444; --cyan: #38bdf8; --amber: #f59e0b; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e293b; border: 1px solid var(--border); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .settled-section { margin-bottom: 18px; }
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+    .section-head h3 { margin: 0; }
+    .scope-pill { color: var(--cyan); border: 1px solid #164e63; background: #082f49; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+    .chart-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr); gap: 12px; }
+    .chart-card { min-width: 0; }
+    .chart-subtitle { color: var(--muted); font-size: 12px; margin: -4px 0 10px; line-height: 1.45; }
+    .chart-frame { width: 100%; min-height: 250px; }
+    .chart-frame svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .chart-axis { stroke: #34435f; stroke-width: 1; }
+    .chart-grid-line { stroke: #26344d; stroke-width: 1; }
+    .chart-zero { stroke: #64748b; stroke-width: 1; stroke-dasharray: 5 5; }
+    .chart-label { fill: var(--muted); font-size: 11px; }
+    .chart-value { fill: var(--text); font-size: 12px; font-weight: 600; }
+    .chart-empty { color: var(--muted); font-size: 13px; line-height: 1.5; padding: 42px 8px; text-align: center; }
+    .settled-note { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 11px; }
+    .settled-note strong { color: var(--text); font-weight: 600; }
+    .breakdown-list { display: grid; gap: 10px; padding: 14px 0 2px; }
+    .breakdown-row { display: grid; grid-template-columns: 98px minmax(100px, 1fr) 76px; align-items: center; gap: 8px; font-size: 12px; }
+    .breakdown-label { color: var(--muted); }
+    .breakdown-value { color: var(--text); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+    .breakdown-track { position: relative; height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .breakdown-mid { position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1px; background: #64748b; }
+    .breakdown-bar { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; }
+    .breakdown-bar.pos { background: var(--green); }
+    .breakdown-bar.neg { background: var(--red); }
+    .breakdown-bar.total { background: var(--cyan); }
+    .breakdown-row.total { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 2px; }
+    .breakdown-row.total .breakdown-label { color: var(--text); font-weight: 600; }
+    .zero-mark { position: absolute; left: calc(50% - 2px); top: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
+    .lbl { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .val { font-size: 20px; font-weight: 700; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    @media (max-width: 800px) {
+      body { padding: 12px; }
+      .hdr { align-items: flex-start; gap: 12px; }
+      .chart-grid { grid-template-columns: 1fr; }
+      .section-head { align-items: flex-start; flex-direction: column; }
+      .settled-note { flex-direction: column; }
+      .breakdown-row { grid-template-columns: 86px minmax(80px, 1fr) 68px; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hdr">
+    <div>
+      <h2 style="margin:0;">neu-tradfi — US Stocks (IBKR) ↔ HL <code>xyz:*</code></h2>
+      <div id="meta" style="color:var(--muted);font-size:12px;margin-top:4px;">Loading...</div>
+    </div>
+    <div id="status-badge" class="badge">PAPER</div>
+  </div>
+  <div id="cards" class="grid"></div>
+  <section class="settled-section" aria-labelledby="settled-heading">
+    <div class="section-head">
+      <h3 id="settled-heading">Settled Performance</h3>
+      <span class="scope-pill">Realized cash only · unrealized excluded</span>
+    </div>
+    <div class="chart-grid">
+      <div class="card chart-card">
+        <h3>Cumulative settled P&amp;L</h3>
+        <div class="chart-subtitle">Funding, realized basis, and fees after they settle. Open-position mark-to-market is excluded.</div>
+        <div id="settled-line-chart" class="chart-frame" role="img" aria-label="Loading cumulative settled P&L chart"></div>
+        <div class="settled-note">
+          <span><strong>Settled</strong> means cash recognized or a pair fully closed.</span>
+          <span>History begins with the first recorded snapshot.</span>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h3>Settled P&amp;L bridge</h3>
+        <div class="chart-subtitle">Which realized cash items make up the current settled result.</div>
+        <div id="settled-breakdown-chart" class="chart-frame" role="img" aria-label="Loading settled P&L component chart"></div>
+      </div>
+    </div>
+  </section>
+  <div class="card" style="margin-bottom:18px;">
+    <h3>Open Dual-Leg Positions</h3>
+    <div class="chart-subtitle">Position uPnL is shown only for risk monitoring and is not included in settled P&amp;L.</div>
+    <table id="pos-table"><thead><tr><th>Ticker</th><th>HL Perp</th><th>IBKR Sh</th><th>HL Short</th><th>Notional</th><th>uPnL</th><th>HL Funding</th><th>IBKR Int</th><th>Δ USD</th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card">
+    <h3>Recent Executions</h3>
+    <div class="chart-subtitle">Entry basis measures execution quality; it becomes settled P&amp;L only when the pair is closed.</div>
+    <table id="exec-table"><thead><tr><th>Time (UTC)</th><th>Ticker</th><th>Action</th><th>Shares</th><th>IBKR Px</th><th>HL Qty</th><th>HL Px</th><th>Entry basis</th><th>Fees</th></tr></thead><tbody></tbody></table>
+  </div>
+</div>
+<script>window.TRADFI_DASHBOARD_CONFIG = {"dataUrl": "https://raw.githubusercontent.com/ZhaoYiwei2005/neu-tradfi-dashboard/data/state.json", "freshUrl": "https://api.github.com/repos/ZhaoYiwei2005/neu-tradfi-dashboard/contents/state.json?ref=data", "pollMs": 60000};</script>
+<script>
+async function fetchDashboardJson(forceFresh) {
+  const cfg = window.TRADFI_DASHBOARD_CONFIG || {};
+  const dataUrl = cfg.dataUrl || '/api/state';
+  if (forceFresh && cfg.freshUrl) {
+    try {
+      const apiRes = await fetch(cfg.freshUrl, {
+        headers: { Accept: 'application/vnd.github.raw+json' },
+        cache: 'no-store',
+      });
+      if (apiRes.ok) return await apiRes.json();
+    } catch (_) {}
+  }
+  const url = cfg.dataUrl ? `${dataUrl}${dataUrl.includes('?') ? '&' : '?'}t=${Date.now()}` : dataUrl;
+  const res = await fetch(url, { cache: 'no-store' });
+  return await res.json();
+}
+
+function numberValue(value) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function money(value, signed = false) {
+  const amount = numberValue(value);
+  const sign = amount < 0 ? '-' : (signed && amount > 0 ? '+' : '');
+  return `${sign}$${Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function valueClass(value) {
+  return numberValue(value) > 0 ? 'pos' : (numberValue(value) < 0 ? 'neg' : '');
+}
+
+function settledComponents(s) {
+  const funding = numberValue(s.realized_funding_usd);
+  const interest = numberValue(s.realized_ibkr_interest_usd);
+  const basis = numberValue(s.realized_basis_usd);
+  const fees = -Math.abs(numberValue(s.total_fees_usd));
+  const total = s.settled_pnl_usd !== null && s.settled_pnl_usd !== undefined
+    ? numberValue(s.settled_pnl_usd)
+    : funding + interest + basis + fees;
+  return { funding, interest, basis, fees, total };
+}
+
+function settledCurveValue(row, s) {
+  if (row.settled_pnl_usd !== null && row.settled_pnl_usd !== undefined) {
+    return numberValue(row.settled_pnl_usd);
+  }
+  if (row.realized_basis_cum_usd !== null && row.realized_basis_cum_usd !== undefined) {
+    return numberValue(row.funding_cum_usd)
+      + numberValue(row.ibkr_interest_cum_usd)
+      + numberValue(row.realized_basis_cum_usd)
+      - Math.abs(numberValue(row.fees_cum_usd));
+  }
+  // Older snapshots do not retain realized basis separately. This fallback is
+  // exact only while no basis has been realized yet.
+  if (Math.abs(numberValue(s.realized_basis_usd)) < 0.005) {
+    return numberValue(row.funding_cum_usd)
+      + numberValue(row.ibkr_interest_cum_usd)
+      + numberValue(row.fees_cum_usd);
+  }
+  return null;
+}
+
+function chartEmpty(message) {
+  return `<div class="chart-empty">${message}</div>`;
+}
+
+function renderSettledLineChart(d) {
+  const chart = document.getElementById('settled-line-chart');
+  const s = d.summary;
+  if (!s) {
+    chart.innerHTML = chartEmpty('Settled history starts after the first ledger snapshot.');
+    chart.setAttribute('aria-label', 'Settled P&L history is not available yet');
+    return;
+  }
+  const points = (d.curve || []).map(row => ({
+    ts: row.ts,
+    time: Date.parse(row.ts),
+    value: settledCurveValue(row, s),
+  })).filter(point => Number.isFinite(point.time) && point.value !== null);
+  if (!points.length) {
+    chart.innerHTML = chartEmpty('This snapshot predates settled-basis history. New snapshots will build the timeline.');
+    chart.setAttribute('aria-label', 'Settled P&L history is not available for this snapshot');
+    return;
+  }
+
+  const width = 700;
+  const height = 260;
+  const left = 60;
+  const right = 20;
+  const top = 24;
+  const bottom = 42;
+  const plotWidth = width - left - right;
+  const plotHeight = height - top - bottom;
+  const firstTime = points[0].time;
+  const lastTime = points[points.length - 1].time;
+  const timeSpan = lastTime - firstTime;
+  const values = points.map(point => point.value);
+  let rawMin = Math.min(0, ...values);
+  let rawMax = Math.max(0, ...values);
+  if (rawMin === rawMax) {
+    rawMin -= 1;
+    rawMax += 1;
+  }
+  const roughStep = (rawMax - rawMin) / 4;
+  const power = Math.pow(10, Math.floor(Math.log10(Math.max(roughStep, 0.01))));
+  const normalized = roughStep / power;
+  const factor = normalized <= 1 ? 1 : (normalized <= 2 ? 2 : (normalized <= 5 ? 5 : 10));
+  const tickStep = factor * power;
+  const domainMin = Math.floor(rawMin / tickStep) * tickStep;
+  const domainMax = Math.ceil(rawMax / tickStep) * tickStep;
+  const domainSpan = domainMax - domainMin || 1;
+  const xFor = point => timeSpan > 0
+    ? left + ((point.time - firstTime) / timeSpan) * plotWidth
+    : left + plotWidth / 2;
+  const yFor = value => top + ((domainMax - value) / domainSpan) * plotHeight;
+  const zeroY = yFor(0);
+  const ticks = [];
+  for (let value = domainMin; value <= domainMax + tickStep / 2; value += tickStep) {
+    ticks.push(Math.abs(value) < tickStep / 1000 ? 0 : value);
+  }
+
+  const lineSegments = [];
+  points.forEach((point, index) => {
+    const x = xFor(point);
+    const y = yFor(point.value);
+    lineSegments.push(index === 0 ? `M ${x.toFixed(2)} ${y.toFixed(2)}` : `H ${x.toFixed(2)} V ${y.toFixed(2)}`);
+  });
+  const firstPoint = points[0];
+  const lastPoint = points[points.length - 1];
+  const firstX = xFor(firstPoint);
+  const lastX = xFor(lastPoint);
+  const lastY = yFor(lastPoint.value);
+  const areaSegments = [
+    `M ${firstX.toFixed(2)} ${zeroY.toFixed(2)}`,
+    `L ${firstX.toFixed(2)} ${yFor(firstPoint.value).toFixed(2)}`,
+    ...lineSegments.slice(1),
+    `L ${lastX.toFixed(2)} ${zeroY.toFixed(2)} Z`,
+  ];
+  const grid = ticks.map(value => {
+    const y = yFor(value);
+    return `<line class="${value === 0 ? 'chart-zero' : 'chart-grid-line'}" x1="${left}" y1="${y.toFixed(2)}" x2="${width - right}" y2="${y.toFixed(2)}"></line>
+      <text class="chart-label" x="${left - 8}" y="${(y + 4).toFixed(2)}" text-anchor="end">${money(value, true)}</text>`;
+  }).join('');
+  const changePoints = points.filter((point, index) => index === 0 || point.value !== points[index - 1].value || index === points.length - 1);
+  const markers = changePoints.map(point => {
+    const x = xFor(point);
+    const y = yFor(point.value);
+    return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${point === lastPoint ? 4.5 : 2.5}" fill="${point.value < 0 ? 'var(--red)' : (point.value > 0 ? 'var(--green)' : 'var(--muted)')}">
+      <title>${new Date(point.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${money(point.value, true)} settled</title>
+    </circle>`;
+  }).join('');
+  const tickTime = ts => new Date(ts).toLocaleTimeString('en-GB', {
+    hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hour12: false,
+  });
+  const lastLabelY = Math.max(top + 14, lastY - 10);
+  const directionColor = lastPoint.value < 0 ? 'var(--red)' : (lastPoint.value > 0 ? 'var(--green)' : 'var(--text)');
+
+  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="settled-area-fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${directionColor}" stop-opacity="0.22"></stop>
+        <stop offset="100%" stop-color="${directionColor}" stop-opacity="0.02"></stop>
+      </linearGradient>
+    </defs>
+    ${grid}
+    <path d="${areaSegments.join(' ')}" fill="url(#settled-area-fill)"></path>
+    <path d="${lineSegments.join(' ')}" fill="none" stroke="${directionColor}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"></path>
+    ${markers}
+    <text class="chart-value" x="${width - right}" y="${lastLabelY.toFixed(2)}" text-anchor="end" fill="${directionColor}">${money(lastPoint.value, true)} settled</text>
+    <line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"></line>
+    <line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"></line>
+    <text class="chart-label" x="${left}" y="${height - 14}">${tickTime(firstTime)} UTC</text>
+    <text class="chart-label" x="${width - right}" y="${height - 14}" text-anchor="end">${tickTime(lastPoint.time)} UTC</text>
+  </svg>`;
+  chart.setAttribute(
+    'aria-label',
+    `Cumulative settled P&L from ${new Date(points[0].ts).toISOString()} to ${new Date(lastPoint.ts).toISOString()}. Current settled P&L ${money(lastPoint.value, true)}. Unrealized P&L excluded.`
+  );
+}
+
+function renderSettledBreakdownChart(d) {
+  const chart = document.getElementById('settled-breakdown-chart');
+  const s = d.summary;
+  if (!s) {
+    chart.innerHTML = chartEmpty('Settled components will appear after the first ledger snapshot.');
+    chart.setAttribute('aria-label', 'Settled P&L components are not available yet');
+    return;
+  }
+  const c = settledComponents(s);
+  const items = [
+    ['HL funding', c.funding, false],
+    ['IBKR interest', c.interest, false],
+    ['Realized basis', c.basis, false],
+    ['Fees', c.fees, false],
+    ['Settled P&L', c.total, true],
+  ];
+  const maxAbs = Math.max(1, ...items.map(item => Math.abs(item[1])));
+  const rows = items.map(([label, value, total]) => {
+    const widthPct = value === 0 ? 0 : Math.max(0.8, Math.abs(value) / maxAbs * 48);
+    const style = value < 0
+      ? `left: calc(50% - ${widthPct.toFixed(2)}%); width: ${widthPct.toFixed(2)}%;`
+      : `left: 50%; width: ${widthPct.toFixed(2)}%;`;
+    const barClass = total ? 'total' : (value < 0 ? 'neg' : 'pos');
+    const mark = value === 0
+      ? '<span class="zero-mark"></span>'
+      : `<span class="breakdown-bar ${barClass}" style="${style}"></span>`;
+    return `<div class="breakdown-row${total ? ' total' : ''}">
+      <span class="breakdown-label">${label}</span>
+      <div class="breakdown-track" aria-hidden="true"><span class="breakdown-mid"></span>${mark}</div>
+      <span class="breakdown-value ${valueClass(value)}">${money(value, true)}</span>
+    </div>`;
+  }).join('');
+  chart.innerHTML = `<div class="breakdown-list" aria-label="Settled P&L components">${rows}</div>`;
+  chart.setAttribute(
+    'aria-label',
+    `Settled P&L bridge. HL funding ${money(c.funding, true)}, IBKR interest ${money(c.interest, true)}, realized basis ${money(c.basis, true)}, fees ${money(c.fees, true)}, settled total ${money(c.total, true)}.`
+  );
+}
+
+function renderSettledCharts(d) {
+  renderSettledLineChart(d);
+  renderSettledBreakdownChart(d);
+}
+
+async function refresh(forceFresh = false) {
+  try {
+    const d = await fetchDashboardJson(forceFresh);
+    document.getElementById('status-badge').textContent = (d.mode || 'paper').toUpperCase() + (d.kill_switch_tripped ? ' • HALTED' : '');
+    const pub = d.published_at_utc ? ` | Snapshot ${d.published_at_utc}` : '';
+    document.getElementById('meta').textContent = `DB: ${d.db_name} | IBKR port ${d.ibkr_port} | HL mkt=${d.hl_market_network} exec=${d.hl_exec_network} | Updated ${d.server_time_utc}${pub}`;
+    const s = d.summary;
+    const cards = document.getElementById('cards');
+    if (!s) {
+      cards.innerHTML = '<div class="card"><div class="lbl">Status</div><div class="val">Uninitialized (Awaiting Phase 1 RTH Paper Run)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Start IB Gateway 4002 + neu-tradfi run --paper --loop</div></div>';
+    } else {
+      const settled = settledComponents(s);
+      const items = [
+        ['Total Equity', `$${numberValue(s.current_equity_usd).toLocaleString()}`, `Starting equity ${money(s.initial_equity_usd)}`, ''],
+        ['Settled P&L', money(settled.total, true), 'Realized cash only · open marks excluded', valueClass(settled.total)],
+        ['HL Funding', money(settled.funding, true), 'Realized funding to date', valueClass(settled.funding)],
+        ['IBKR Interest', money(settled.interest, true), 'Realized interest to date', valueClass(settled.interest)],
+        ['Realized Basis', money(settled.basis, true), 'Closed-pair P&L only', valueClass(settled.basis)],
+        ['Fees', money(settled.fees), 'Already-incurred costs', settled.fees < 0 ? 'neg' : ''],
+        ['IBKR / HL Split', `${s.ibkr_equity_share_pct}% / ${s.hl_equity_share_pct}%`, `$${numberValue(s.ibkr_equity_usd).toLocaleString()} / $${numberValue(s.hl_equity_usd).toLocaleString()}`, ''],
+        ['Gross Leverage', `${numberValue(s.gross_leverage).toFixed(2)}x`, `$${numberValue(s.gross_notional_usd).toLocaleString()} (${s.num_positions} pos)`, ''],
+        ['Max Drawdown', `${numberValue(s.max_drawdown_pct).toFixed(2)}%`, s.annualized_apr_pct !== null ? `APR: ${numberValue(s.annualized_apr_pct).toFixed(2)}%` : 'APR: <24h', ''],
+      ];
+      cards.innerHTML = items.map(([label, value, sub, cls]) => `<div class="card"><div class="lbl">${label}</div><div class="val ${cls}">${value}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${sub}</div></div>`).join('');
+    }
+    renderSettledCharts(d);
+    const pb = document.querySelector('#pos-table tbody');
+    pb.innerHTML = (d.positions || []).map(p => `<tr><td><b>${p.ticker}</b></td><td>${p.hl_coin}</td><td>${p.ibkr_shares}</td><td>${p.hl_short_qty}</td><td>$${p.notional_usd.toLocaleString()}</td><td class="${p.unrealized_pnl_usd>=0?'pos':'neg'}">$${p.unrealized_pnl_usd.toFixed(2)}</td><td>$${p.accrued_hl_funding_usd.toFixed(2)}</td><td>$${p.accrued_ibkr_interest_usd.toFixed(2)}</td><td>$${p.unhedged_delta_usd.toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">No open positions</td></tr>';
+    const eb = document.querySelector('#exec-table tbody');
+    eb.innerHTML = (d.executions || []).slice(0, 20).map(e => `<tr><td>${e.ts.slice(0,19)}</td><td><b>${e.ticker}</b></td><td>${e.action}</td><td>${e.ibkr_filled_shares}</td><td>$${Number(e.ibkr_avg_px).toFixed(2)}</td><td>${e.hl_filled_qty}</td><td>$${Number(e.hl_avg_px).toFixed(2)}</td><td>${Number(e.realized_basis_bps).toFixed(1)}bps</td><td>$${Number(e.total_fees_usd).toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">No executions yet</td></tr>';
+  } catch (err) {
+    console.error(err);
+  }
+}
+refresh(true);
+setInterval(() => refresh(false), (window.TRADFI_DASHBOARD_CONFIG && window.TRADFI_DASHBOARD_CONFIG.pollMs) || 15000);
+</script>
+</body>
+</html>
