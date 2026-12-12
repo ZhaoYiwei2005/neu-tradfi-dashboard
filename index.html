@@ -3,369 +3,1582 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>neu-tradfi — IBKR ↔ Hyperliquid xyz:* Dashboard</title>
+  <title>neu-tradfi · Delta-Neutral Dashboard</title>
   <style>
-    :root { --bg: #0b101b; --card: #121a2b; --border: #22304d; --text: #e2e8f0; --muted: #8b9bb4; --green: #22c55e; --red: #ef4444; --cyan: #38bdf8; --amber: #f59e0b; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
-    .wrap { max-width: 1200px; margin: 0 auto; }
-    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
-    .badge { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #1e293b; border: 1px solid var(--border); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
-    .settled-section { margin-bottom: 18px; }
-    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
-    .section-head h3 { margin: 0; }
-    .scope-pill { color: var(--cyan); border: 1px solid #164e63; background: #082f49; border-radius: 999px; padding: 4px 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
-    .chart-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr); gap: 12px; }
-    .chart-card { min-width: 0; }
-    .chart-subtitle { color: var(--muted); font-size: 12px; margin: -4px 0 10px; line-height: 1.45; }
-    .chart-frame { width: 100%; min-height: 250px; }
-    .chart-frame svg { display: block; width: 100%; height: auto; overflow: visible; }
-    .chart-axis { stroke: #34435f; stroke-width: 1; }
-    .chart-grid-line { stroke: #26344d; stroke-width: 1; }
-    .chart-zero { stroke: #64748b; stroke-width: 1; stroke-dasharray: 5 5; }
-    .chart-label { fill: var(--muted); font-size: 11px; }
-    .chart-value { fill: var(--text); font-size: 12px; font-weight: 600; }
-    .chart-empty { color: var(--muted); font-size: 13px; line-height: 1.5; padding: 42px 8px; text-align: center; }
-    .settled-note { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; color: var(--muted); font-size: 11px; }
-    .settled-note strong { color: var(--text); font-weight: 600; }
-    .breakdown-list { display: grid; gap: 10px; padding: 14px 0 2px; }
-    .breakdown-row { display: grid; grid-template-columns: 98px minmax(100px, 1fr) 76px; align-items: center; gap: 8px; font-size: 12px; }
-    .breakdown-label { color: var(--muted); }
-    .breakdown-value { color: var(--text); font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-    .breakdown-track { position: relative; height: 14px; background: #1e293b; border-radius: 999px; overflow: hidden; }
-    .breakdown-mid { position: absolute; left: 50%; top: 1px; bottom: 1px; width: 1px; background: #64748b; }
-    .breakdown-bar { position: absolute; top: 3px; bottom: 3px; border-radius: 999px; }
-    .breakdown-bar.pos { background: var(--green); }
-    .breakdown-bar.neg { background: var(--red); }
-    .breakdown-bar.total { background: var(--cyan); }
-    .breakdown-row.total { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 2px; }
-    .breakdown-row.total .breakdown-label { color: var(--text); font-weight: 600; }
-    .zero-mark { position: absolute; left: calc(50% - 2px); top: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--muted); }
-    .lbl { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-    .val { font-size: 20px; font-weight: 700; }
-    .pos { color: var(--green); }
-    .neg { color: var(--red); }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    h3 { margin: 0 0 10px; font-size: 15px; }
-    @media (max-width: 800px) {
-      body { padding: 12px; }
-      .hdr { align-items: flex-start; gap: 12px; }
-      .chart-grid { grid-template-columns: 1fr; }
-      .section-head { align-items: flex-start; flex-direction: column; }
-      .settled-note { flex-direction: column; }
-      .breakdown-row { grid-template-columns: 86px minmax(80px, 1fr) 68px; }
+    :root {
+      --bg: #080c11;
+      --panel: #0f151d;
+      --panel-raised: #151e29;
+      --border: #1e2a38;
+      --border-soft: #16202c;
+      --text: #e6edf3;
+      --muted: #8b99aa;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.15);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.14);
+      --violet: #a78bfa;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    body {
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 82% -10%, rgba(56, 189, 248, 0.08), transparent 30rem),
+        radial-gradient(circle at 12% 105%, rgba(34, 197, 94, 0.05), transparent 28rem),
+        var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      line-height: 1.45;
+      padding: 20px 24px 44px;
+    }
+    button { font: inherit; }
+    .container { max-width: 1420px; margin: 0 auto; }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .logo {
+      width: 38px;
+      height: 38px;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0ea5e9, #22c55e);
+      color: #061016;
+      font: 800 14px/1 var(--mono);
+      letter-spacing: -0.5px;
+      box-shadow: 0 8px 24px rgba(14, 165, 233, 0.12);
+    }
+    .brand h1 {
+      font-size: 18px;
+      line-height: 1.25;
+      font-weight: 720;
+      letter-spacing: -0.35px;
+    }
+    .brand .sub {
+      color: var(--muted);
+      font: 11.5px/1.45 var(--mono);
+      margin-top: 3px;
+      overflow-wrap: anywhere;
+    }
+    .controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 31px;
+      padding: 5px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--muted);
+      font: 11.5px/1 var(--mono);
+      white-space: nowrap;
+    }
+    .dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); }
+    .dot.live { background: var(--green); box-shadow: 0 0 0 4px var(--green-soft); }
+    .dot.delayed { background: var(--amber); box-shadow: 0 0 0 4px var(--amber-soft); }
+    .dot.stale, .dot.halted { background: var(--red); box-shadow: 0 0 0 4px var(--red-soft); }
+    .dot.paper { background: var(--cyan); box-shadow: 0 0 0 4px var(--cyan-soft); }
+    .btn {
+      min-height: 31px;
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--panel-raised);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 650;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: #1c2837; border-color: #2f4259; }
+    .btn.primary {
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.42);
+      background: rgba(56, 189, 248, 0.12);
+    }
+    .btn.primary:hover { background: rgba(56, 189, 248, 0.2); }
+    .btn:disabled { cursor: wait; opacity: 0.55; }
+    .btn:focus-visible, .tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+    .card {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(15, 21, 29, 0.96);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .kpi-card { padding: 14px 15px 13px; }
+    .kpi-label {
+      color: var(--muted);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.65px;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .kpi-value {
+      font: 700 20px/1.2 var(--mono);
+      letter-spacing: -0.55px;
+      white-space: nowrap;
+    }
+    .kpi-sub {
+      min-height: 17px;
+      margin-top: 4px;
+      color: var(--muted);
+      font: 10.5px/1.4 var(--mono);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .layout-main, .layout-secondary {
+      display: grid;
+      grid-template-columns: minmax(0, 2.08fr) minmax(300px, 0.92fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .chart-card, .side-card { padding: 16px; }
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+    .card-title { font-size: 14px; font-weight: 680; letter-spacing: -0.1px; }
+    .card-sub {
+      margin-top: 3px;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-width: 720px;
+    }
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .tab {
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      padding: 5px 9px;
+      cursor: pointer;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--text); background: var(--panel-raised); }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 330px;
+      overflow: hidden;
+      border-radius: 8px;
+    }
+    .chart-wrap.compact { height: 242px; }
+    canvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 24px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+    }
+    .tooltip {
+      position: absolute;
+      z-index: 10;
+      display: none;
+      min-width: 205px;
+      max-width: 270px;
+      padding: 9px 11px;
+      pointer-events: none;
+      border: 1px solid #2b3c52;
+      border-radius: 8px;
+      background: rgba(12, 18, 26, 0.97);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.46);
+      font: 11px/1.45 var(--mono);
+    }
+    .tooltip-time { color: var(--muted); margin-bottom: 5px; }
+    .tooltip-row { display: flex; justify-content: space-between; gap: 16px; margin: 2px 0; }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      min-height: 16px;
+      padding: 8px 4px 0;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 3px; border-radius: 2px; background: var(--green); }
+    .swatch.cyan { background: var(--cyan); }
+    .swatch.violet { background: var(--violet); }
+    .swatch.red { background: var(--red); }
+
+    .settled-total {
+      padding: 15px 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: linear-gradient(145deg, var(--panel-raised), var(--panel));
+    }
+    .settled-total .value {
+      font: 750 25px/1.1 var(--mono);
+      letter-spacing: -0.8px;
+    }
+    .settled-total .caption {
+      margin-top: 4px;
+      color: var(--muted);
+      font: 10.5px/1.4 var(--mono);
+    }
+    .settled-list { display: grid; gap: 7px; }
+    .settled-row {
+      display: grid;
+      grid-template-columns: minmax(92px, 1fr) minmax(60px, 0.8fr) 78px;
+      align-items: center;
+      gap: 9px;
+      min-height: 31px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    .settled-row.total {
+      margin-top: 2px;
+      border: 1px solid #29384b;
+      background: var(--panel-raised);
+      color: var(--text);
+      font-weight: 680;
+    }
+    .settled-value {
+      color: var(--text);
+      font: 600 11px/1.3 var(--mono);
+      text-align: right;
+      white-space: nowrap;
+    }
+    .meter {
+      position: relative;
+      height: 8px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #1b2634;
+    }
+    .meter::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 1px;
+      background: #607083;
+    }
+    .meter > span { position: absolute; top: 1px; bottom: 1px; min-width: 2px; border-radius: 999px; }
+    .meter > span.pos { background: var(--green); }
+    .meter > span.neg { background: var(--red); }
+    .meter > span.total { background: var(--cyan); }
+    .side-note {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border-soft);
+      color: var(--muted);
+      font-size: 10.5px;
+      line-height: 1.5;
+    }
+
+    .risk-block {
+      display: grid;
+      gap: 13px;
+      padding-top: 2px;
+    }
+    .split-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 7px;
+      font: 10.5px/1.4 var(--mono);
+    }
+    .split-head .ibkr { color: #fbbf24; }
+    .split-head .hl { color: #2dd4bf; }
+    .split-bar {
+      display: flex;
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #1b2634;
+    }
+    .split-bar .ibkr { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+    .split-bar .hl { background: linear-gradient(90deg, #14b8a6, #2dd4bf); }
+    .risk-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .risk-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .risk-label { color: var(--muted); font-size: 12px; }
+    .risk-value { text-align: right; font: 650 12px/1.4 var(--mono); }
+    .risk-sub { display: block; color: var(--muted); font-size: 10px; font-weight: 400; }
+
+    .table-card { padding: 16px; margin-bottom: 16px; }
+    .scope-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 999px;
+      background: var(--cyan-soft);
+      color: #7dd3fc;
+      font: 10px/1.2 var(--mono);
+      white-space: nowrap;
+    }
+    .table-wrap { overflow-x: auto; border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.45px;
+      text-align: left;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: rgba(21, 30, 41, 0.55); }
+    th.num, td.num { text-align: right; }
+    .symbol { font: 700 12px/1.3 var(--mono); color: var(--text); }
+    .muted { color: var(--muted); }
+    .small { font-size: 10.5px; }
+    .pos { color: var(--green) !important; }
+    .neg { color: var(--red) !important; }
+    .warn { color: var(--amber) !important; }
+    .cyan { color: var(--cyan) !important; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font: 700 9.5px/1.55 var(--mono);
+      letter-spacing: 0.35px;
+    }
+    .badge.open { color: var(--green); background: var(--green-soft); }
+    .badge.close { color: var(--red); background: var(--red-soft); }
+    .badge.resize { color: var(--amber); background: var(--amber-soft); }
+    .badge.other { color: var(--cyan); background: var(--cyan-soft); }
+    .empty-row { padding: 32px 16px !important; color: var(--muted); text-align: center; }
+
+    .uninit {
+      max-width: 720px;
+      margin: 46px auto 0;
+      padding: 34px;
+      text-align: center;
+    }
+    .uninit-icon {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      border: 1px solid #29405a;
+      border-radius: 12px;
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font: 800 16px/1 var(--mono);
+    }
+    .uninit h2 { margin-bottom: 7px; font-size: 18px; }
+    .uninit p { color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .uninit code {
+      display: inline-block;
+      max-width: 100%;
+      margin-top: 15px;
+      padding: 8px 11px;
+      overflow-wrap: anywhere;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--bg);
+      color: #7dd3fc;
+      font: 11px/1.5 var(--mono);
+    }
+    .uninit-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 18px;
+      text-align: left;
+    }
+    .uninit-step {
+      padding: 10px;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .uninit-step b { display: block; margin-bottom: 2px; color: var(--text); font-size: 11.5px; }
+
+    @media (max-width: 1160px) {
+      .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .layout-main, .layout-secondary { grid-template-columns: 1fr; }
+      .side-card .settled-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      body { padding: 13px 12px 28px; }
+      .header { align-items: flex-start; }
+      .controls { justify-content: flex-start; }
+      .brand h1 { font-size: 16px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+      .kpi-card { padding: 12px; }
+      .kpi-value { font-size: 18px; }
+      .chart-wrap { height: 280px; }
+      .chart-wrap.compact { height: 225px; }
+      .chart-card, .side-card, .table-card { padding: 13px; }
+      .card-head { align-items: flex-start; flex-direction: column; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; padding-inline: 7px; }
+      .side-card .settled-list { grid-template-columns: 1fr; }
+      .settled-row { grid-template-columns: minmax(90px, 1fr) 70px 74px; }
+      .uninit { margin-top: 24px; padding: 24px 16px; }
+      .uninit-steps { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
     }
   </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="hdr">
-    <div>
-      <h2 style="margin:0;">neu-tradfi — US Stocks (IBKR) ↔ HL <code>xyz:*</code></h2>
-      <div id="meta" style="color:var(--muted);font-size:12px;margin-top:4px;">Loading...</div>
-    </div>
-    <div id="status-badge" class="badge">PAPER</div>
-  </div>
-  <div id="cards" class="grid"></div>
-  <section class="settled-section" aria-labelledby="settled-heading">
-    <div class="section-head">
-      <h3 id="settled-heading">Settled Performance</h3>
-      <span class="scope-pill">Realized cash only · unrealized excluded</span>
-    </div>
-    <div class="chart-grid">
-      <div class="card chart-card">
-        <h3>Cumulative settled P&amp;L</h3>
-        <div class="chart-subtitle">Funding, realized basis, and fees after they settle. Open-position mark-to-market is excluded.</div>
-        <div id="settled-line-chart" class="chart-frame" role="img" aria-label="Loading cumulative settled P&L chart"></div>
-        <div class="settled-note">
-          <span><strong>Settled</strong> means cash recognized or a pair fully closed.</span>
-          <span>History begins with the first recorded snapshot.</span>
-        </div>
+<div class="container">
+  <header class="header">
+    <div class="brand">
+      <div class="logo">TF</div>
+      <div>
+        <h1>TradFi Delta-Neutral Dashboard</h1>
+        <div class="sub" id="meta">Loading IBKR ↔ Hyperliquid state...</div>
       </div>
-      <div class="card chart-card">
-        <h3>Settled P&amp;L bridge</h3>
-        <div class="chart-subtitle">Which realized cash items make up the current settled result.</div>
-        <div id="settled-breakdown-chart" class="chart-frame" role="img" aria-label="Loading settled P&L component chart"></div>
+    </div>
+    <div class="controls">
+      <div class="pill" id="heartbeat-pill" title="Age of the latest equity snapshot">
+        <span class="dot" id="heartbeat-dot"></span>
+        <span id="heartbeat-text">Connecting...</span>
       </div>
+      <div class="pill" id="mode-pill">
+        <span class="dot paper" id="mode-dot"></span>
+        <span id="mode-text">PAPER</span>
+      </div>
+      <div class="pill" id="kill-pill">
+        <span class="dot live" id="kill-dot"></span>
+        <span id="kill-text">Kill-Switch: ARMED</span>
+      </div>
+      <button class="btn primary" id="refresh-btn" type="button">Refresh now</button>
+      <button class="btn" id="poll-btn" type="button" title="Toggle dashboard polling">UI Poll: 15s</button>
+    </div>
+  </header>
+
+  <section class="card uninit" id="uninit-box" hidden>
+    <div class="uninit-icon">TF</div>
+    <h2>No TradFi ledger yet</h2>
+    <p>The dashboard is ready. It will populate after IB Gateway and the isolated paper runner record their first state snapshot.</p>
+    <code>neu-tradfi run --paper --loop</code>
+    <div class="uninit-steps">
+      <div class="uninit-step"><b>1 · Connect</b>Start IB Gateway on paper port 4002.</div>
+      <div class="uninit-step"><b>2 · Run</b>Launch the RTH-gated paper loop.</div>
+      <div class="uninit-step"><b>3 · Verify</b>Refresh after the first cycle completes.</div>
     </div>
   </section>
-  <div class="card" style="margin-bottom:18px;">
-    <h3>Open Dual-Leg Positions</h3>
-    <div class="chart-subtitle">Position uPnL is shown only for risk monitoring and is not included in settled P&amp;L.</div>
-    <table id="pos-table"><thead><tr><th>Ticker</th><th>HL Perp</th><th>IBKR Sh</th><th>HL Short</th><th>Notional</th><th>uPnL</th><th>HL Funding</th><th>IBKR Int</th><th>Δ USD</th></tr></thead><tbody></tbody></table>
-  </div>
-  <div class="card">
-    <h3>Recent Executions</h3>
-    <div class="chart-subtitle">Entry basis measures execution quality; it becomes settled P&amp;L only when the pair is closed.</div>
-    <table id="exec-table"><thead><tr><th>Time (UTC)</th><th>Ticker</th><th>Action</th><th>Shares</th><th>IBKR Px</th><th>HL Qty</th><th>HL Px</th><th>Entry basis</th><th>Fees</th></tr></thead><tbody></tbody></table>
-  </div>
+
+  <main id="main-content" hidden>
+    <section class="kpi-grid" aria-label="TradFi key metrics">
+      <article class="card kpi-card">
+        <div class="kpi-label">Total Equity</div>
+        <div class="kpi-value" id="kpi-equity">—</div>
+        <div class="kpi-sub" id="kpi-equity-sub">Start —</div>
+      </article>
+      <article class="card kpi-card">
+        <div class="kpi-label">Net P&amp;L</div>
+        <div class="kpi-value" id="kpi-pnl">—</div>
+        <div class="kpi-sub" id="kpi-pnl-sub">Mark-to-market total</div>
+      </article>
+      <article class="card kpi-card">
+        <div class="kpi-label">Settled Cash P&amp;L</div>
+        <div class="kpi-value" id="kpi-settled">—</div>
+        <div class="kpi-sub" id="kpi-settled-sub">Realized cash only</div>
+      </article>
+      <article class="card kpi-card">
+        <div class="kpi-label">HL Funding</div>
+        <div class="kpi-value" id="kpi-funding">—</div>
+        <div class="kpi-sub">Realized perp funding</div>
+      </article>
+      <article class="card kpi-card">
+        <div class="kpi-label">IBKR Interest</div>
+        <div class="kpi-value" id="kpi-interest">—</div>
+        <div class="kpi-sub">Realized cash interest</div>
+      </article>
+      <article class="card kpi-card">
+        <div class="kpi-label">Gross Leverage</div>
+        <div class="kpi-value" id="kpi-leverage">—</div>
+        <div class="kpi-sub" id="kpi-leverage-sub">— notional</div>
+      </article>
+    </section>
+
+    <section class="layout-main">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title" id="performance-title">Equity curve</div>
+            <div class="card-sub" id="performance-sub">Combined IBKR and Hyperliquid mark-to-market equity.</div>
+          </div>
+          <div class="tabs" aria-label="Performance chart mode">
+            <button class="tab active" type="button" data-mode="equity" aria-pressed="true">Equity</button>
+            <button class="tab" type="button" data-mode="pnl" aria-pressed="false">Net P&amp;L</button>
+            <button class="tab" type="button" data-mode="return" aria-pressed="false">Return</button>
+            <button class="tab" type="button" data-mode="drawdown" aria-pressed="false">Drawdown</button>
+            <button class="tab" type="button" data-mode="settled" aria-pressed="false">Settled cash</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="performance-chart" role="img" aria-label="Loading performance chart"></canvas>
+          <div class="chart-empty" id="performance-empty">Performance history will appear after the first snapshot.</div>
+          <div class="tooltip" id="performance-tip"></div>
+        </div>
+        <div class="chart-legend" id="performance-legend">
+          <span><i class="swatch" id="primary-swatch"></i><b id="primary-legend">Total equity</b></span>
+          <span id="overlay-legend"><i class="swatch cyan"></i>Settled cash</span>
+        </div>
+      </article>
+
+      <aside class="card side-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Settled cash result</div>
+            <div class="card-sub">Cash recognized after funding, interest, closed basis, and fees.</div>
+          </div>
+          <span class="scope-pill">No open marks</span>
+        </div>
+        <div class="settled-total">
+          <div class="value" id="settled-total">—</div>
+          <div class="caption" id="settled-return">Settled return —</div>
+        </div>
+        <div class="settled-list" id="settled-list"></div>
+        <div class="side-note">
+          <strong>Reading this:</strong> open-position P&amp;L is shown in equity, Net P&amp;L, and the positions table. It is excluded here until the pair closes.
+        </div>
+      </aside>
+    </section>
+
+    <section class="layout-secondary">
+      <article class="card chart-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Cumulative P&amp;L contributions</div>
+            <div class="card-sub">How each recorded source compounds over time. Fees are plotted as a cost.</div>
+          </div>
+          <div class="chart-legend" style="padding-top:2px;">
+            <span><i class="swatch"></i>Funding</span>
+            <span><i class="swatch cyan"></i>IBKR interest</span>
+            <span><i class="swatch violet"></i>Basis</span>
+            <span><i class="swatch red"></i>Fees</span>
+          </div>
+        </div>
+        <div class="chart-wrap compact">
+          <canvas id="attribution-chart" role="img" aria-label="Loading cumulative P&L attribution chart"></canvas>
+          <div class="chart-empty" id="attribution-empty">Attribution history will appear after the first snapshot.</div>
+          <div class="tooltip" id="attribution-tip"></div>
+        </div>
+      </article>
+
+      <aside class="card side-card">
+        <div class="card-head">
+          <div>
+            <div class="card-title">Capital &amp; hedge risk</div>
+            <div class="card-sub">The checks that matter beyond the headline return.</div>
+          </div>
+        </div>
+        <div class="risk-block">
+          <div>
+            <div class="split-head">
+              <span class="ibkr">IBKR <b id="ibkr-split">—</b></span>
+              <span class="hl">HL <b id="hl-split">—</b></span>
+            </div>
+            <div class="split-bar" aria-label="Capital split between IBKR and Hyperliquid">
+              <span class="ibkr" id="ibkr-split-bar" style="width:50%"></span>
+              <span class="hl" id="hl-split-bar" style="width:50%"></span>
+            </div>
+          </div>
+          <div class="risk-row">
+            <span class="risk-label">Hedge coverage</span>
+            <span class="risk-value" id="hedge-value">—<span class="risk-sub" id="hedge-sub">No positions</span></span>
+          </div>
+          <div class="risk-row">
+            <span class="risk-label">Maximum drawdown</span>
+            <span class="risk-value" id="drawdown-value">—<span class="risk-sub">From recorded equity peak</span></span>
+          </div>
+          <div class="risk-row">
+            <span class="risk-label">Recorded fees</span>
+            <span class="risk-value neg" id="fees-value">—<span class="risk-sub">Already paid</span></span>
+          </div>
+          <div class="risk-row">
+            <span class="risk-label">Snapshot coverage</span>
+            <span class="risk-value" id="snapshot-value">—<span class="risk-sub" id="runtime-sub">— elapsed</span></span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="card table-card" aria-labelledby="positions-heading">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="positions-heading">Open dual-leg positions</div>
+          <div class="card-sub">Long US stock against a short Hyperliquid <code>xyz:*</code> perp. Delta drift is a live hedge-quality check.</div>
+        </div>
+        <span class="scope-pill" id="position-count">0 positions</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticker</th>
+              <th>Exposure</th>
+              <th class="num">Notional</th>
+              <th class="num">Net uPnL</th>
+              <th class="num">HL Funding</th>
+              <th class="num">IBKR Int.</th>
+              <th class="num">Delta Drift</th>
+              <th class="num">Held</th>
+            </tr>
+          </thead>
+          <tbody id="positions-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card table-card" aria-labelledby="executions-heading">
+      <div class="card-head">
+        <div>
+          <div class="card-title" id="executions-heading">Recent executions</div>
+          <div class="card-sub">Entry basis and residual delta show execution quality at the point both legs filled.</div>
+        </div>
+        <span class="scope-pill">Latest 20</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Ticker</th>
+              <th>Action</th>
+              <th class="num">IBKR Fill</th>
+              <th class="num">HL Fill</th>
+              <th class="num">Basis</th>
+              <th class="num">Residual Δ</th>
+              <th class="num">Fees</th>
+            </tr>
+          </thead>
+          <tbody id="executions-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 </div>
+
 <script>window.TRADFI_DASHBOARD_CONFIG = {"dataUrl": "https://raw.githubusercontent.com/ZhaoYiwei2005/neu-tradfi-dashboard/data/state.json", "freshUrl": "https://api.github.com/repos/ZhaoYiwei2005/neu-tradfi-dashboard/contents/state.json?ref=data", "pollMs": 60000};</script>
 <script>
-async function fetchDashboardJson(forceFresh) {
-  const cfg = window.TRADFI_DASHBOARD_CONFIG || {};
-  const dataUrl = cfg.dataUrl || '/api/state';
-  if (forceFresh && cfg.freshUrl) {
-    try {
-      const apiRes = await fetch(cfg.freshUrl, {
-        headers: { Accept: 'application/vnd.github.raw+json' },
-        cache: 'no-store',
-      });
-      if (apiRes.ok) return await apiRes.json();
-    } catch (_) {}
-  }
-  const url = cfg.dataUrl ? `${dataUrl}${dataUrl.includes('?') ? '&' : '?'}t=${Date.now()}` : dataUrl;
-  const res = await fetch(url, { cache: 'no-store' });
-  return await res.json();
-}
+const DASHBOARD_CFG = window.TRADFI_DASHBOARD_CONFIG || {};
+const IS_STATIC = Boolean(DASHBOARD_CFG.dataUrl);
+const POLL_MS = Number(DASHBOARD_CFG.pollMs || (IS_STATIC ? 60000 : 15000));
+let dashboardData = null;
+let chartMode = 'equity';
+let autoRefresh = true;
+let pollTimer = null;
+let loading = false;
 
-function numberValue(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
+const $ = (id) => document.getElementById(id);
+const numberValue = (value) => {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : 0;
+};
+const money = (value, signed = false) => {
+  const n = numberValue(value);
+  const sign = n < 0 ? '-' : (signed && n > 0 ? '+' : '');
+  return `${sign}$${Math.abs(n).toLocaleString('en-GB', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+};
+const percent = (value, digits = 2, signed = true) => {
+  const n = numberValue(value);
+  return `${signed && n > 0 ? '+' : ''}${n.toFixed(digits)}%`;
+};
+const signClass = (value) => numberValue(value) > 0 ? 'pos' : (numberValue(value) < 0 ? 'neg' : '');
+const esc = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+})[ch]);
+const asDate = (value) => {
+  const ms = Date.parse(value);
+  return Number.isFinite(ms) ? ms : null;
+};
+const timestampShort = (value, withDate = true) => {
+  const ms = asDate(value);
+  if (ms === null) return '—';
+  const iso = new Date(ms).toISOString();
+  return withDate ? `${iso.slice(5, 10)} ${iso.slice(11, 16)} UTC` : `${iso.slice(11, 16)} UTC`;
+};
+const timeAxisLabel = (ms) => {
+  const iso = new Date(ms).toISOString();
+  return `${iso.slice(5, 10)} ${iso.slice(11, 16)}`;
+};
+const durationLabel = (hours) => {
+  const h = Math.max(0, numberValue(hours));
+  if (h < 24) return `${h.toFixed(h < 10 ? 1 : 0)}h`;
+  const days = h / 24;
+  return `${days.toFixed(days < 10 ? 1 : 0)}d`;
+};
 
-function money(value, signed = false) {
-  const amount = numberValue(value);
-  const sign = amount < 0 ? '-' : (signed && amount > 0 ? '+' : '');
-  return `${sign}$${Math.abs(amount).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
-
-function valueClass(value) {
-  return numberValue(value) > 0 ? 'pos' : (numberValue(value) < 0 ? 'neg' : '');
-}
-
-function settledComponents(s) {
-  const funding = numberValue(s.realized_funding_usd);
-  const interest = numberValue(s.realized_ibkr_interest_usd);
-  const basis = numberValue(s.realized_basis_usd);
-  const fees = -Math.abs(numberValue(s.total_fees_usd));
-  const total = s.settled_pnl_usd !== null && s.settled_pnl_usd !== undefined
-    ? numberValue(s.settled_pnl_usd)
+function settledComponents(summary) {
+  const funding = numberValue(summary.realized_funding_usd);
+  const interest = numberValue(summary.realized_ibkr_interest_usd);
+  const basis = numberValue(summary.realized_basis_usd);
+  const fees = -Math.abs(numberValue(summary.total_fees_usd));
+  const total = summary.settled_pnl_usd !== null && summary.settled_pnl_usd !== undefined
+    ? numberValue(summary.settled_pnl_usd)
     : funding + interest + basis + fees;
   return { funding, interest, basis, fees, total };
 }
 
-function settledCurveValue(row, s) {
-  if (row.settled_pnl_usd !== null && row.settled_pnl_usd !== undefined) {
-    return numberValue(row.settled_pnl_usd);
+function curveNetPnl(point, summary) {
+  const initial = numberValue(summary.initial_equity_usd);
+  return numberValue(point.total_equity_usd) - initial;
+}
+
+function curveSettled(point, summary) {
+  if (point.settled_pnl_usd !== null && point.settled_pnl_usd !== undefined) {
+    return numberValue(point.settled_pnl_usd);
   }
-  if (row.realized_basis_cum_usd !== null && row.realized_basis_cum_usd !== undefined) {
-    return numberValue(row.funding_cum_usd)
-      + numberValue(row.ibkr_interest_cum_usd)
-      + numberValue(row.realized_basis_cum_usd)
-      - Math.abs(numberValue(row.fees_cum_usd));
+  if (point.realized_basis_cum_usd !== null && point.realized_basis_cum_usd !== undefined) {
+    return numberValue(point.funding_cum_usd)
+      + numberValue(point.ibkr_interest_cum_usd)
+      + numberValue(point.realized_basis_cum_usd)
+      - Math.abs(numberValue(point.fees_cum_usd));
   }
-  // Older snapshots do not retain realized basis separately. This fallback is
-  // exact only while no basis has been realized yet.
-  if (Math.abs(numberValue(s.realized_basis_usd)) < 0.005) {
-    return numberValue(row.funding_cum_usd)
-      + numberValue(row.ibkr_interest_cum_usd)
-      + numberValue(row.fees_cum_usd);
+  if (Math.abs(numberValue(summary.realized_basis_usd)) < 0.005) {
+    return numberValue(point.funding_cum_usd)
+      + numberValue(point.ibkr_interest_cum_usd)
+      + numberValue(point.fees_cum_usd);
   }
   return null;
 }
 
-function chartEmpty(message) {
-  return `<div class="chart-empty">${message}</div>`;
+function chartValue(point, summary, mode = chartMode) {
+  const initial = numberValue(summary.initial_equity_usd);
+  if (mode === 'equity') return numberValue(point.total_equity_usd);
+  if (mode === 'pnl') return curveNetPnl(point, summary);
+  if (mode === 'return') return initial > 0 ? curveNetPnl(point, summary) / initial * 100 : 0;
+  if (mode === 'drawdown') return -Math.abs(numberValue(point.drawdown_pct));
+  return curveSettled(point, summary);
 }
 
-function renderSettledLineChart(d) {
-  const chart = document.getElementById('settled-line-chart');
-  const s = d.summary;
-  if (!s) {
-    chart.innerHTML = chartEmpty('Settled history starts after the first ledger snapshot.');
-    chart.setAttribute('aria-label', 'Settled P&L history is not available yet');
-    return;
-  }
-  const points = (d.curve || []).map(row => ({
-    ts: row.ts,
-    time: Date.parse(row.ts),
-    value: settledCurveValue(row, s),
-  })).filter(point => Number.isFinite(point.time) && point.value !== null);
-  if (!points.length) {
-    chart.innerHTML = chartEmpty('This snapshot predates settled-basis history. New snapshots will build the timeline.');
-    chart.setAttribute('aria-label', 'Settled P&L history is not available for this snapshot');
-    return;
-  }
-
-  const width = 700;
-  const height = 260;
-  const left = 60;
-  const right = 20;
-  const top = 24;
-  const bottom = 42;
-  const plotWidth = width - left - right;
-  const plotHeight = height - top - bottom;
-  const firstTime = points[0].time;
-  const lastTime = points[points.length - 1].time;
-  const timeSpan = lastTime - firstTime;
-  const values = points.map(point => point.value);
-  let rawMin = Math.min(0, ...values);
-  let rawMax = Math.max(0, ...values);
-  if (rawMin === rawMax) {
-    rawMin -= 1;
-    rawMax += 1;
-  }
-  const roughStep = (rawMax - rawMin) / 4;
-  const power = Math.pow(10, Math.floor(Math.log10(Math.max(roughStep, 0.01))));
-  const normalized = roughStep / power;
-  const factor = normalized <= 1 ? 1 : (normalized <= 2 ? 2 : (normalized <= 5 ? 5 : 10));
-  const tickStep = factor * power;
-  const domainMin = Math.floor(rawMin / tickStep) * tickStep;
-  const domainMax = Math.ceil(rawMax / tickStep) * tickStep;
-  const domainSpan = domainMax - domainMin || 1;
-  const xFor = point => timeSpan > 0
-    ? left + ((point.time - firstTime) / timeSpan) * plotWidth
-    : left + plotWidth / 2;
-  const yFor = value => top + ((domainMax - value) / domainSpan) * plotHeight;
-  const zeroY = yFor(0);
-  const ticks = [];
-  for (let value = domainMin; value <= domainMax + tickStep / 2; value += tickStep) {
-    ticks.push(Math.abs(value) < tickStep / 1000 ? 0 : value);
-  }
-
-  const lineSegments = [];
-  points.forEach((point, index) => {
-    const x = xFor(point);
-    const y = yFor(point.value);
-    lineSegments.push(index === 0 ? `M ${x.toFixed(2)} ${y.toFixed(2)}` : `H ${x.toFixed(2)} V ${y.toFixed(2)}`);
-  });
-  const firstPoint = points[0];
-  const lastPoint = points[points.length - 1];
-  const firstX = xFor(firstPoint);
-  const lastX = xFor(lastPoint);
-  const lastY = yFor(lastPoint.value);
-  const areaSegments = [
-    `M ${firstX.toFixed(2)} ${zeroY.toFixed(2)}`,
-    `L ${firstX.toFixed(2)} ${yFor(firstPoint.value).toFixed(2)}`,
-    ...lineSegments.slice(1),
-    `L ${lastX.toFixed(2)} ${zeroY.toFixed(2)} Z`,
-  ];
-  const grid = ticks.map(value => {
-    const y = yFor(value);
-    return `<line class="${value === 0 ? 'chart-zero' : 'chart-grid-line'}" x1="${left}" y1="${y.toFixed(2)}" x2="${width - right}" y2="${y.toFixed(2)}"></line>
-      <text class="chart-label" x="${left - 8}" y="${(y + 4).toFixed(2)}" text-anchor="end">${money(value, true)}</text>`;
-  }).join('');
-  const changePoints = points.filter((point, index) => index === 0 || point.value !== points[index - 1].value || index === points.length - 1);
-  const markers = changePoints.map(point => {
-    const x = xFor(point);
-    const y = yFor(point.value);
-    return `<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${point === lastPoint ? 4.5 : 2.5}" fill="${point.value < 0 ? 'var(--red)' : (point.value > 0 ? 'var(--green)' : 'var(--muted)')}">
-      <title>${new Date(point.ts).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${money(point.value, true)} settled</title>
-    </circle>`;
-  }).join('');
-  const tickTime = ts => new Date(ts).toLocaleTimeString('en-GB', {
-    hour: '2-digit', minute: '2-digit', timeZone: 'UTC', hour12: false,
-  });
-  const lastLabelY = Math.max(top + 14, lastY - 10);
-  const directionColor = lastPoint.value < 0 ? 'var(--red)' : (lastPoint.value > 0 ? 'var(--green)' : 'var(--text)');
-
-  chart.innerHTML = `<svg viewBox="0 0 ${width} ${height}" aria-hidden="true" focusable="false">
-    <defs>
-      <linearGradient id="settled-area-fill" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${directionColor}" stop-opacity="0.22"></stop>
-        <stop offset="100%" stop-color="${directionColor}" stop-opacity="0.02"></stop>
-      </linearGradient>
-    </defs>
-    ${grid}
-    <path d="${areaSegments.join(' ')}" fill="url(#settled-area-fill)"></path>
-    <path d="${lineSegments.join(' ')}" fill="none" stroke="${directionColor}" stroke-width="2.25" stroke-linejoin="round" stroke-linecap="round"></path>
-    ${markers}
-    <text class="chart-value" x="${width - right}" y="${lastLabelY.toFixed(2)}" text-anchor="end" fill="${directionColor}">${money(lastPoint.value, true)} settled</text>
-    <line class="chart-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"></line>
-    <line class="chart-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"></line>
-    <text class="chart-label" x="${left}" y="${height - 14}">${tickTime(firstTime)} UTC</text>
-    <text class="chart-label" x="${width - right}" y="${height - 14}" text-anchor="end">${tickTime(lastPoint.time)} UTC</text>
-  </svg>`;
-  chart.setAttribute(
-    'aria-label',
-    `Cumulative settled P&L from ${new Date(points[0].ts).toISOString()} to ${new Date(lastPoint.ts).toISOString()}. Current settled P&L ${money(lastPoint.value, true)}. Unrealized P&L excluded.`
-  );
+function overlayValue(point, summary, mode = chartMode) {
+  if (mode !== 'pnl' && mode !== 'return') return null;
+  const settled = curveSettled(point, summary);
+  if (settled === null) return null;
+  if (mode === 'pnl') return settled;
+  const initial = numberValue(summary.initial_equity_usd);
+  return initial > 0 ? settled / initial * 100 : 0;
 }
 
-function renderSettledBreakdownChart(d) {
-  const chart = document.getElementById('settled-breakdown-chart');
-  const s = d.summary;
-  if (!s) {
-    chart.innerHTML = chartEmpty('Settled components will appear after the first ledger snapshot.');
-    chart.setAttribute('aria-label', 'Settled P&L components are not available yet');
-    return;
+function setText(id, value, cls = '') {
+  const el = $(id);
+  if (!el) return;
+  el.textContent = value;
+  el.className = el.className.replace(/\b(pos|neg|warn|cyan)\b/g, '').trim();
+  if (cls) el.classList.add(cls);
+}
+
+function updateStatus(data) {
+  const heartbeat = data.heartbeat || null;
+  let age = heartbeat ? heartbeat.age_minutes : null;
+  let status = heartbeat ? heartbeat.status : 'idle';
+  const points = Array.isArray(data.curve) ? data.curve : [];
+  if ((age === null || age === undefined) && points.length) {
+    const lastMs = asDate(points[points.length - 1].ts);
+    if (lastMs !== null) {
+      age = Math.max(0, (Date.now() - lastMs) / 60000);
+      status = age <= 20 ? 'live' : (age <= 90 ? 'delayed' : 'stale');
+    }
   }
+
+  $('heartbeat-dot').className = `dot ${status || 'idle'}`;
+  $('heartbeat-text').textContent = age === null || age === undefined
+    ? 'No snapshots yet'
+    : `${String(status || 'idle').toUpperCase()} · ${durationLabel(age / 60)} ago`;
+
+  const mode = String(data.mode || 'paper').toLowerCase();
+  $('mode-dot').className = `dot ${mode === 'live' ? 'live' : 'paper'}`;
+  $('mode-text').textContent = mode.toUpperCase();
+
+  const halted = Boolean(data.kill_switch_tripped);
+  $('kill-dot').className = `dot ${halted ? 'halted' : 'live'}`;
+  $('kill-text').textContent = halted ? 'Kill-Switch: HALTED' : 'Kill-Switch: ARMED';
+  $('kill-pill').title = halted ? (data.kill_switch_reason || 'Trading halted') : 'Risk kill-switch is armed and clear';
+
+  const db = data.db_name || 'ledger';
+  const networks = `${String(data.hl_market_network || 'mainnet').toUpperCase()} data / ${String(data.hl_exec_network || 'testnet').toUpperCase()} exec`;
+  const published = data.published_at_utc ? ` · published ${timestampShort(data.published_at_utc)}` : '';
+  $('meta').textContent = `${db} · IBKR :${data.ibkr_port || '—'} · ${networks}${published}`;
+}
+
+function renderKpis(data) {
+  const s = data.summary;
+  if (!s) return;
+  const settled = settledComponents(s);
+  const returnValue = numberValue(s.total_return_pct);
+  const settledReturn = s.settled_return_pct !== null && s.settled_return_pct !== undefined
+    ? numberValue(s.settled_return_pct)
+    : (numberValue(s.initial_equity_usd) > 0
+      ? settled.total / numberValue(s.initial_equity_usd) * 100
+      : 0);
+  const apr = s.annualized_apr_pct === null || s.annualized_apr_pct === undefined
+    ? 'APR pending <24h'
+    : `APR ${percent(s.annualized_apr_pct)}`;
+
+  setText('kpi-equity', money(s.current_equity_usd));
+  $('kpi-equity-sub').textContent = `Start ${money(s.initial_equity_usd)} · ${durationLabel(s.elapsed_hours)} elapsed`;
+
+  setText('kpi-pnl', money(s.net_pnl_usd, true), signClass(s.net_pnl_usd));
+  $('kpi-pnl-sub').textContent = `${percent(returnValue, 3)} return · ${apr}`;
+
+  setText('kpi-settled', money(settled.total, true), signClass(settled.total));
+  $('kpi-settled-sub').textContent = `${percent(settledReturn, 3)} settled return`;
+
+  setText('kpi-funding', money(settled.funding, true), signClass(settled.funding));
+  setText('kpi-interest', money(settled.interest, true), signClass(settled.interest));
+
+  setText('kpi-leverage', `${numberValue(s.gross_leverage).toFixed(2)}x`);
+  $('kpi-leverage-sub').textContent =
+    `${money(s.gross_notional_usd)} · ${numberValue(s.num_positions).toFixed(0)} positions`;
+}
+
+function renderSettledPanel(data) {
+  const s = data.summary;
+  if (!s) return;
   const c = settledComponents(s);
+  const settledReturn = s.settled_return_pct !== null && s.settled_return_pct !== undefined
+    ? numberValue(s.settled_return_pct)
+    : (numberValue(s.initial_equity_usd) > 0
+      ? c.total / numberValue(s.initial_equity_usd) * 100
+      : 0);
+  setText('settled-total', money(c.total, true), signClass(c.total));
+  $('settled-return').textContent = `${percent(settledReturn, 3)} settled return · ${money(s.initial_equity_usd)} initial equity`;
+
   const items = [
     ['HL funding', c.funding, false],
     ['IBKR interest', c.interest, false],
     ['Realized basis', c.basis, false],
     ['Fees', c.fees, false],
-    ['Settled P&L', c.total, true],
+    ['Settled total', c.total, true],
   ];
   const maxAbs = Math.max(1, ...items.map(item => Math.abs(item[1])));
-  const rows = items.map(([label, value, total]) => {
-    const widthPct = value === 0 ? 0 : Math.max(0.8, Math.abs(value) / maxAbs * 48);
+  $('settled-list').innerHTML = items.map(([label, value, total]) => {
+    const width = value === 0 ? 0 : Math.max(1.2, Math.abs(value) / maxAbs * 49);
     const style = value < 0
-      ? `left: calc(50% - ${widthPct.toFixed(2)}%); width: ${widthPct.toFixed(2)}%;`
-      : `left: 50%; width: ${widthPct.toFixed(2)}%;`;
-    const barClass = total ? 'total' : (value < 0 ? 'neg' : 'pos');
-    const mark = value === 0
-      ? '<span class="zero-mark"></span>'
-      : `<span class="breakdown-bar ${barClass}" style="${style}"></span>`;
-    return `<div class="breakdown-row${total ? ' total' : ''}">
-      <span class="breakdown-label">${label}</span>
-      <div class="breakdown-track" aria-hidden="true"><span class="breakdown-mid"></span>${mark}</div>
-      <span class="breakdown-value ${valueClass(value)}">${money(value, true)}</span>
+      ? `right:50%;width:${width.toFixed(2)}%`
+      : `left:50%;width:${width.toFixed(2)}%`;
+    const tone = total ? 'total' : (value < 0 ? 'neg' : 'pos');
+    return `<div class="settled-row${total ? ' total' : ''}">
+      <span>${label}</span>
+      <span class="meter" aria-hidden="true"><span class="${tone}" style="${style}"></span></span>
+      <span class="settled-value ${signClass(value)}">${money(value, true)}</span>
     </div>`;
   }).join('');
-  chart.innerHTML = `<div class="breakdown-list" aria-label="Settled P&L components">${rows}</div>`;
-  chart.setAttribute(
-    'aria-label',
-    `Settled P&L bridge. HL funding ${money(c.funding, true)}, IBKR interest ${money(c.interest, true)}, realized basis ${money(c.basis, true)}, fees ${money(c.fees, true)}, settled total ${money(c.total, true)}.`
+}
+
+function renderRiskPanel(data) {
+  const s = data.summary;
+  if (!s) return;
+  const ibkrPct = numberValue(s.ibkr_equity_share_pct);
+  const hlPct = numberValue(s.hl_equity_share_pct);
+  $('ibkr-split').textContent = `${ibkrPct.toFixed(1)}% · ${money(s.ibkr_equity_usd)}`;
+  $('hl-split').textContent = `${hlPct.toFixed(1)}% · ${money(s.hl_equity_usd)}`;
+  $('ibkr-split-bar').style.width = `${Math.max(0, Math.min(100, ibkrPct))}%`;
+  $('hl-split-bar').style.width = `${Math.max(0, Math.min(100, hlPct))}%`;
+
+  const hedge = s.hedge_ratio_pct === null || s.hedge_ratio_pct === undefined
+    ? (numberValue(s.num_positions) === 0 ? 100 : null)
+    : numberValue(s.hedge_ratio_pct);
+  if (hedge === null) {
+    setText('hedge-value', '—');
+    $('hedge-sub').textContent = 'Position data unavailable';
+  } else {
+    const hedgeTone = hedge >= 99.5 ? 'pos' : (hedge >= 98 ? 'warn' : 'neg');
+    const hedgeEl = $('hedge-value');
+    hedgeEl.className = `risk-value ${hedgeTone}`;
+    hedgeEl.childNodes[0].nodeValue = `${hedge.toFixed(2)}%`;
+    $('hedge-sub').textContent = numberValue(s.num_positions) > 0
+      ? `${money(s.unhedged_delta_usd)} unhedged · max ${money(s.max_position_delta_usd)}`
+      : 'No open positions';
+  }
+
+  const drawdown = Math.abs(numberValue(s.max_drawdown_pct));
+  const ddTone = drawdown >= 3 ? 'neg' : (drawdown >= 1 ? 'warn' : '');
+  setText('drawdown-value', `-${drawdown.toFixed(2)}%`, ddTone);
+  $('drawdown-value').insertAdjacentHTML('beforeend', '<span class="risk-sub">From recorded equity peak</span>');
+
+  setText('fees-value', money(-Math.abs(numberValue(s.total_fees_usd)), true), 'neg');
+  $('fees-value').insertAdjacentHTML('beforeend', '<span class="risk-sub">Already paid</span>');
+
+  setText('snapshot-value', `${numberValue(s.num_snapshots).toFixed(0)} snapshots`);
+  $('snapshot-value').insertAdjacentHTML(
+    'beforeend',
+    `<span class="risk-sub">${durationLabel(s.elapsed_hours)} elapsed · ${timestampShort(s.updated_at, false)}</span>`
   );
 }
 
-function renderSettledCharts(d) {
-  renderSettledLineChart(d);
-  renderSettledBreakdownChart(d);
+function setChartMode(mode) {
+  chartMode = mode;
+  document.querySelectorAll('.tab[data-mode]').forEach(button => {
+    const active = button.dataset.mode === mode;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  updatePerformanceCopy();
+  drawPerformanceChart();
 }
 
-async function refresh(forceFresh = false) {
-  try {
-    const d = await fetchDashboardJson(forceFresh);
-    document.getElementById('status-badge').textContent = (d.mode || 'paper').toUpperCase() + (d.kill_switch_tripped ? ' • HALTED' : '');
-    const pub = d.published_at_utc ? ` | Snapshot ${d.published_at_utc}` : '';
-    document.getElementById('meta').textContent = `DB: ${d.db_name} | IBKR port ${d.ibkr_port} | HL mkt=${d.hl_market_network} exec=${d.hl_exec_network} | Updated ${d.server_time_utc}${pub}`;
-    const s = d.summary;
-    const cards = document.getElementById('cards');
-    if (!s) {
-      cards.innerHTML = '<div class="card"><div class="lbl">Status</div><div class="val">Uninitialized (Awaiting Phase 1 RTH Paper Run)</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">Start IB Gateway 4002 + neu-tradfi run --paper --loop</div></div>';
-    } else {
-      const settled = settledComponents(s);
-      const items = [
-        ['Total Equity', `$${numberValue(s.current_equity_usd).toLocaleString()}`, `Starting equity ${money(s.initial_equity_usd)}`, ''],
-        ['Settled P&L', money(settled.total, true), 'Realized cash only · open marks excluded', valueClass(settled.total)],
-        ['HL Funding', money(settled.funding, true), 'Realized funding to date', valueClass(settled.funding)],
-        ['IBKR Interest', money(settled.interest, true), 'Realized interest to date', valueClass(settled.interest)],
-        ['Realized Basis', money(settled.basis, true), 'Closed-pair P&L only', valueClass(settled.basis)],
-        ['Fees', money(settled.fees), 'Already-incurred costs', settled.fees < 0 ? 'neg' : ''],
-        ['IBKR / HL Split', `${s.ibkr_equity_share_pct}% / ${s.hl_equity_share_pct}%`, `$${numberValue(s.ibkr_equity_usd).toLocaleString()} / $${numberValue(s.hl_equity_usd).toLocaleString()}`, ''],
-        ['Gross Leverage', `${numberValue(s.gross_leverage).toFixed(2)}x`, `$${numberValue(s.gross_notional_usd).toLocaleString()} (${s.num_positions} pos)`, ''],
-        ['Max Drawdown', `${numberValue(s.max_drawdown_pct).toFixed(2)}%`, s.annualized_apr_pct !== null ? `APR: ${numberValue(s.annualized_apr_pct).toFixed(2)}%` : 'APR: <24h', ''],
-      ];
-      cards.innerHTML = items.map(([label, value, sub, cls]) => `<div class="card"><div class="lbl">${label}</div><div class="val ${cls}">${value}</div><div style="font-size:12px;color:var(--muted);margin-top:4px;">${sub}</div></div>`).join('');
+function updatePerformanceCopy() {
+  const copy = {
+    equity: ['Equity curve', 'Combined IBKR and Hyperliquid mark-to-market equity.', 'Total equity', false],
+    pnl: ['Net P&L curve', 'Total mark-to-market P&L with settled cash shown as a dashed overlay.', 'Net P&L', true],
+    return: ['Return curve', 'Total mark-to-market return, with settled cash return as a dashed overlay.', 'Net return', true],
+    drawdown: ['Drawdown curve', 'Distance below the highest recorded combined equity point.', 'Drawdown', true],
+    settled: ['Settled cash curve', 'Realized funding, interest, closed basis, and fees. Open-position marks are excluded.', 'Settled cash', true],
+  }[chartMode];
+  $('performance-title').textContent = copy[0];
+  $('performance-sub').textContent = copy[1];
+  $('primary-legend').textContent = copy[2];
+  $('overlay-legend').style.display = (chartMode === 'pnl' || chartMode === 'return') ? 'inline-flex' : 'none';
+  $('primary-swatch').style.background = chartMode === 'settled' ? 'var(--cyan)' : (chartMode === 'drawdown' ? 'var(--red)' : 'var(--green)');
+}
+
+function setupCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, width: rect.width, height: rect.height };
+}
+
+function timeGeometry(points, left, width) {
+  const times = points.map(point => asDate(point.ts)).filter(ms => ms !== null);
+  const min = times.length ? Math.min(...times) : Date.now();
+  const max = times.length ? Math.max(...times) : min;
+  const span = Math.max(0, max - min);
+  return {
+    min,
+    max,
+    span,
+    xForTime: (ms) => span <= 0 ? left + width / 2 : left + ((ms - min) / span) * width,
+  };
+}
+
+function drawTimeAxis(ctx, geometry, left, right, top, bottom, height) {
+  const plotWidth = right - left;
+  const maxTicks = Math.max(2, Math.floor(plotWidth / 120));
+  const steps = [
+    60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000,
+    3_600_000, 3 * 3_600_000, 6 * 3_600_000, 12 * 3_600_000,
+    86_400_000, 2 * 86_400_000, 7 * 86_400_000,
+  ];
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  ctx.fillStyle = '#7b8a9b';
+  const tickTimes = [];
+  if (geometry.span <= 0) {
+    tickTimes.push(geometry.min);
+  } else {
+    const target = geometry.span / Math.max(1, maxTicks - 1);
+    const step = steps.find(candidate => candidate >= target) || target;
+    for (let t = Math.ceil(geometry.min / step) * step; t <= geometry.max; t += step) {
+      tickTimes.push(t);
     }
-    renderSettledCharts(d);
-    const pb = document.querySelector('#pos-table tbody');
-    pb.innerHTML = (d.positions || []).map(p => `<tr><td><b>${p.ticker}</b></td><td>${p.hl_coin}</td><td>${p.ibkr_shares}</td><td>${p.hl_short_qty}</td><td>$${p.notional_usd.toLocaleString()}</td><td class="${p.unrealized_pnl_usd>=0?'pos':'neg'}">$${p.unrealized_pnl_usd.toFixed(2)}</td><td>$${p.accrued_hl_funding_usd.toFixed(2)}</td><td>$${p.accrued_ibkr_interest_usd.toFixed(2)}</td><td>$${p.unhedged_delta_usd.toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">No open positions</td></tr>';
-    const eb = document.querySelector('#exec-table tbody');
-    eb.innerHTML = (d.executions || []).slice(0, 20).map(e => `<tr><td>${e.ts.slice(0,19)}</td><td><b>${e.ticker}</b></td><td>${e.action}</td><td>${e.ibkr_filled_shares}</td><td>$${Number(e.ibkr_avg_px).toFixed(2)}</td><td>${e.hl_filled_qty}</td><td>$${Number(e.hl_avg_px).toFixed(2)}</td><td>${Number(e.realized_basis_bps).toFixed(1)}bps</td><td>$${Number(e.total_fees_usd).toFixed(2)}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--muted);">No executions yet</td></tr>';
-  } catch (err) {
-    console.error(err);
+    if (tickTimes.length < 2) {
+      tickTimes.push(geometry.min, geometry.max);
+    }
+  }
+  let lastX = -Infinity;
+  tickTimes.forEach(ms => {
+    const x = geometry.xForTime(ms);
+    if (x - lastX < 74) return;
+    ctx.strokeStyle = '#131c26';
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, bottom);
+    ctx.stroke();
+    ctx.textAlign = x - left < 36 ? 'left' : (right - x < 36 ? 'right' : 'center');
+    ctx.fillText(timeAxisLabel(ms), x, height - 10);
+    lastX = x;
+  });
+}
+
+function axisValue(value, mode) {
+  if (mode === 'equity') return money(value);
+  if (mode === 'pnl' || mode === 'settled') return money(value, true);
+  return percent(value, mode === 'return' ? 2 : 2, mode === 'return');
+}
+
+function validPoints(points, summary) {
+  return points
+    .map(point => ({
+      ...point,
+      primary: chartValue(point, summary),
+      overlay: overlayValue(point, summary),
+    }))
+    .filter(point => Number.isFinite(point.primary) && point.primary !== null && asDate(point.ts) !== null);
+}
+
+function drawPerformanceChart(hoverTime = null) {
+  const canvas = $('performance-chart');
+  if (!canvas || !dashboardData || !dashboardData.summary) return;
+  const summary = dashboardData.summary;
+  const points = validPoints(Array.isArray(dashboardData.curve) ? dashboardData.curve : [], summary);
+  $('performance-empty').style.display = points.length ? 'none' : 'grid';
+  const { ctx, width, height } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, width, height);
+  if (!points.length) return;
+
+  const pad = { left: 78, right: 22, top: 16, bottom: 32 };
+  const plotWidth = width - pad.left - pad.right;
+  const plotHeight = height - pad.top - pad.bottom;
+  const baseline = chartMode === 'equity'
+    ? numberValue(summary.initial_equity_usd)
+    : 0;
+  const values = points.map(point => point.primary);
+  const overlays = points.map(point => point.overlay).filter(value => value !== null && Number.isFinite(value));
+  let min = Math.min(baseline, ...values, ...overlays);
+  let max = Math.max(baseline, ...values, ...overlays);
+  if (Math.abs(max - min) < 1e-9) {
+    const padValue = chartMode === 'equity' ? Math.max(1, Math.abs(min) * 0.001) : 1;
+    min -= padValue;
+    max += padValue;
+  }
+  const margin = (max - min) * 0.14;
+  min -= margin;
+  max += margin;
+  const yFor = (value) => pad.top + ((max - value) / (max - min)) * plotHeight;
+  const geometry = timeGeometry(points, pad.left, plotWidth);
+  const xFor = (point) => geometry.xForTime(asDate(point.ts));
+
+  drawTimeAxis(ctx, geometry, pad.left, width - pad.right, pad.top, height - pad.bottom, height);
+
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  for (let i = 0; i <= 5; i++) {
+    const value = min + (i / 5) * (max - min);
+    const y = yFor(value);
+    ctx.strokeStyle = '#18222e';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(width - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#7b8a9b';
+    ctx.textAlign = 'right';
+    ctx.fillText(axisValue(value, chartMode), pad.left - 8, y + 3.5);
+  }
+
+  const zeroY = yFor(baseline);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#33465d';
+  ctx.beginPath();
+  ctx.moveTo(pad.left, zeroY);
+  ctx.lineTo(width - pad.right, zeroY);
+  ctx.stroke();
+  ctx.restore();
+
+  const last = values[values.length - 1];
+  const positive = chartMode === 'drawdown' ? false : last >= baseline;
+  const lineColor = chartMode === 'settled'
+    ? (last < 0 ? '#f43f5e' : '#38bdf8')
+    : (positive ? '#22c55e' : '#f43f5e');
+  const fill = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotHeight);
+  fill.addColorStop(0, positive ? 'rgba(34,197,94,0.22)' : 'rgba(244,63,94,0.2)');
+  fill.addColorStop(1, 'rgba(8,12,17,0)');
+
+  if (points.length > 1) {
+    ctx.beginPath();
+    ctx.moveTo(xFor(points[0]), zeroY);
+    points.forEach(point => ctx.lineTo(xFor(point), yFor(point.primary)));
+    ctx.lineTo(xFor(points[points.length - 1]), zeroY);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+  }
+
+  if (points.length === 1) {
+    ctx.fillStyle = lineColor;
+    ctx.beginPath();
+    ctx.arc(xFor(points[0]), yFor(linesLast(values, points)), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = xFor(point);
+      const y = yFor(values[index]);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  if (overlays.length === points.length) {
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = xFor(point);
+      const y = yFor(point.overlay);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (points.length <= 40 && points.length > 1) {
+    ctx.fillStyle = lineColor;
+    points.forEach(point => {
+      ctx.beginPath();
+      ctx.arc(xFor(point), yFor(point.primary), 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  if (hoverTime !== null) {
+    const x = geometry.xForTime(hoverTime);
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(x, pad.top);
+    ctx.lineTo(x, height - pad.bottom);
+    ctx.stroke();
+    ctx.restore();
+    const hoverPoint = nearestPoint(points, hoverTime);
+    if (hoverPoint) {
+      ctx.beginPath();
+      ctx.arc(x, yFor(hoverPoint.primary), 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#0b0f14';
+      ctx.fill();
+      ctx.lineWidth = 2.3;
+      ctx.strokeStyle = lineColor;
+      ctx.stroke();
+    }
+  }
+
+  canvas.setAttribute(
+    'aria-label',
+    `${$('performance-title').textContent}. ${points.length} snapshots. Latest value ${axisValue(last, chartMode)}.`
+  );
+}
+
+function linesLast(values, points) {
+  return values[values.length - 1];
+}
+
+function nearestPoint(points, targetTime) {
+  let best = null;
+  let bestDistance = Infinity;
+  points.forEach(point => {
+    const distance = Math.abs(asDate(point.ts) - targetTime);
+    if (distance < bestDistance) {
+      best = point;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}
+
+function formatTooltipValue(mode, value) {
+  if (value === null || value === undefined) return 'n/a';
+  if (mode === 'equity' || mode === 'pnl' || mode === 'settled') return money(value, mode !== 'equity');
+  return percent(value, 3, mode === 'return');
+}
+
+function renderPerformanceTooltip(event) {
+  if (!dashboardData || !dashboardData.summary) return;
+  const canvas = $('performance-chart');
+  const tip = $('performance-tip');
+  const points = validPoints(Array.isArray(dashboardData.curve) ? dashboardData.curve : [], dashboardData.summary);
+  if (!points.length) return;
+  const rect = canvas.getBoundingClientRect();
+  const nowGeometry = timeGeometry(points, 78, rect.width - 100);
+  const x = Math.max(78, Math.min(rect.width - 22, event.clientX - rect.left));
+  const target = nowGeometry.span > 0
+    ? nowGeometry.min + ((x - 78) / Math.max(1, rect.width - 100)) * nowGeometry.span
+    : nowGeometry.min;
+  const point = nearestPoint(points, target);
+  if (!point) return;
+  drawPerformanceChart(asDate(point.ts));
+  const settled = curveSettled(point, dashboardData.summary);
+  const net = curveNetPnl(point, dashboardData.summary);
+  tip.innerHTML = `
+    <div class="tooltip-time">${timestampShort(point.ts)}</div>
+    <div class="tooltip-row"><span>Equity</span><b>${money(point.total_equity_usd)}</b></div>
+    <div class="tooltip-row"><span>Net P&amp;L</span><b class="${signClass(net)}">${money(net, true)}</b></div>
+    <div class="tooltip-row"><span>Settled cash</span><b class="${settled === null ? '' : signClass(settled)}">${settled === null ? 'n/a' : money(settled, true)}</b></div>
+    <div class="tooltip-row"><span>Funding</span><b class="${signClass(point.funding_cum_usd)}">${money(point.funding_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span>IBKR interest</span><b class="${signClass(point.ibkr_interest_cum_usd)}">${money(point.ibkr_interest_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span>Basis</span><b class="${signClass(point.basis_cum_usd)}">${money(point.basis_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span>Drawdown</span><b class="neg">${percent(point.drawdown_pct, 2, false)}</b></div>
+    <div class="tooltip-row"><span>Leverage</span><b>${numberValue(point.gross_leverage).toFixed(2)}x · ${numberValue(point.num_positions).toFixed(0)} pos</b></div>
+  `;
+  tip.style.display = 'block';
+  tip.style.left = `${Math.min(rect.width - 230, Math.max(8, x + 14))}px`;
+  tip.style.top = '10px';
+}
+
+function drawAttributionChart(hoverTime = null) {
+  if (!dashboardData) return;
+  const canvas = $('attribution-chart');
+  const points = (Array.isArray(dashboardData.curve) ? dashboardData.curve : [])
+    .filter(point => asDate(point.ts) !== null);
+  $('attribution-empty').style.display = points.length ? 'none' : 'grid';
+  const { ctx, width, height } = setupCanvas(canvas);
+  ctx.clearRect(0, 0, width, height);
+  if (!points.length) return;
+
+  const series = [
+    { key: 'funding_cum_usd', color: '#22c55e' },
+    { key: 'ibkr_interest_cum_usd', color: '#38bdf8' },
+    { key: 'basis_cum_usd', color: '#a78bfa' },
+    { key: 'fees_cum_usd', color: '#f43f5e' },
+  ];
+  const pad = { left: 70, right: 16, top: 14, bottom: 27 };
+  const plotWidth = width - pad.left - pad.right;
+  const plotHeight = height - pad.top - pad.bottom;
+  let min = 0;
+  let max = 0;
+  points.forEach(point => series.forEach(item => {
+    const value = numberValue(point[item.key]);
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }));
+  if (Math.abs(max - min) < 1e-9) {
+    min -= 1;
+    max += 1;
+  }
+  const margin = (max - min) * 0.12;
+  min -= margin;
+  max += margin;
+  const yFor = (value) => pad.top + ((max - value) / (max - min)) * plotHeight;
+  const geometry = timeGeometry(points, pad.left, plotWidth);
+  const xFor = (point) => geometry.xForTime(asDate(point.ts));
+
+  drawTimeAxis(ctx, geometry, pad.left, width - pad.right, pad.top, height - pad.bottom, height);
+  ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+  for (let i = 0; i <= 4; i++) {
+    const value = min + (i / 4) * (max - min);
+    const y = yFor(value);
+    ctx.strokeStyle = '#18222e';
+    ctx.beginPath();
+    ctx.moveTo(pad.left, y);
+    ctx.lineTo(width - pad.right, y);
+    ctx.stroke();
+    ctx.fillStyle = '#7b8a9b';
+    ctx.textAlign = 'right';
+    ctx.fillText(money(value, true), pad.left - 7, y + 3.5);
+  }
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#33465d';
+  ctx.beginPath();
+  ctx.moveTo(pad.left, yFor(0));
+  ctx.lineTo(width - pad.right, yFor(0));
+  ctx.stroke();
+  ctx.restore();
+
+  series.forEach(item => {
+    if (points.length === 1) {
+      ctx.fillStyle = item.color;
+      ctx.beginPath();
+      ctx.arc(xFor(points[0]), yFor(numberValue(points[0][item.key])), 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const x = xFor(point);
+      const y = yFor(numberValue(point[item.key]));
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = item.color;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  });
+
+  if (hoverTime !== null && points.length > 1) {
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#64748b';
+    ctx.beginPath();
+    ctx.moveTo(geometry.xForTime(hoverTime), pad.top);
+    ctx.lineTo(geometry.xForTime(hoverTime), height - pad.bottom);
+    ctx.stroke();
+    ctx.restore();
+  }
+  const lastPoint = points[points.length - 1];
+  canvas.setAttribute(
+    'aria-label',
+    `Cumulative P&L contributions. Latest HL funding ${money(lastPoint.funding_cum_usd, true)}, IBKR interest ${money(lastPoint.ibkr_interest_cum_usd, true)}, basis ${money(lastPoint.basis_cum_usd, true)}, fees ${money(lastPoint.fees_cum_usd, true)}.`
+  );
+}
+
+function renderAttributionTooltip(event) {
+  if (!dashboardData) return;
+  const points = (Array.isArray(dashboardData.curve) ? dashboardData.curve : [])
+    .filter(point => asDate(point.ts) !== null);
+  if (!points.length) return;
+  const canvas = $('attribution-chart');
+  const tip = $('attribution-tip');
+  const rect = canvas.getBoundingClientRect();
+  const geometry = timeGeometry(points, 70, rect.width - 86);
+  const x = Math.max(70, Math.min(rect.width - 16, event.clientX - rect.left));
+  const target = geometry.span > 0
+    ? geometry.min + ((x - 70) / Math.max(1, rect.width - 86)) * geometry.span
+    : geometry.min;
+  const point = nearestPoint(points, target);
+  if (!point) return;
+  drawAttributionChart(asDate(point.ts));
+  tip.innerHTML = `
+    <div class="tooltip-time">${timestampShort(point.ts)}</div>
+    <div class="tooltip-row"><span style="color:#22c55e">HL funding</span><b>${money(point.funding_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span style="color:#38bdf8">IBKR interest</span><b>${money(point.ibkr_interest_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span style="color:#a78bfa">Basis</span><b>${money(point.basis_cum_usd, true)}</b></div>
+    <div class="tooltip-row"><span style="color:#f43f5e">Fees</span><b>${money(point.fees_cum_usd, true)}</b></div>
+  `;
+  tip.style.display = 'block';
+  tip.style.left = `${Math.min(rect.width - 220, Math.max(8, x + 12))}px`;
+  tip.style.top = '8px';
+}
+
+function renderPositions(data) {
+  const positions = Array.isArray(data.positions) ? data.positions : [];
+  const body = $('positions-body');
+  $('position-count').textContent = `${positions.length} position${positions.length === 1 ? '' : 's'}`;
+  if (!positions.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty-row">No open positions. The runner will populate this table after both legs fill.</td></tr>';
+    return;
+  }
+  body.innerHTML = positions.map(position => {
+    const notional = numberValue(position.notional_usd);
+    const unhedged = numberValue(position.unhedged_delta_usd);
+    const drift = position.delta_drift_pct !== null && position.delta_drift_pct !== undefined
+      ? numberValue(position.delta_drift_pct)
+      : (notional > 0 ? Math.abs(unhedged) / notional * 100 : 0);
+    const driftTone = drift >= 2 ? 'neg' : (drift >= 1 ? 'warn' : 'pos');
+    const held = position.held_hours !== null && position.held_hours !== undefined
+      ? durationLabel(position.held_hours)
+      : '—';
+    const liquidation = position.liquidation_distance_pct;
+    return `<tr>
+      <td><span class="symbol">${esc(position.ticker)}</span></td>
+      <td>
+        <span class="small">Long ${esc(position.ibkr_shares)} sh</span><br>
+        <span class="muted small">${esc(position.hl_coin)} short ${esc(position.hl_short_qty)}</span>
+      </td>
+      <td class="num">${money(notional)}</td>
+      <td class="num ${signClass(position.unrealized_pnl_usd)}">${money(position.unrealized_pnl_usd, true)}</td>
+      <td class="num ${signClass(position.accrued_hl_funding_usd)}">${money(position.accrued_hl_funding_usd, true)}</td>
+      <td class="num ${signClass(position.accrued_ibkr_interest_usd)}">${money(position.accrued_ibkr_interest_usd, true)}</td>
+      <td class="num ${driftTone}">
+        ${drift.toFixed(2)}%
+        <span class="risk-sub">${money(unhedged, true)} Δ${liquidation !== null && liquidation !== undefined ? ` · ${numberValue(liquidation).toFixed(1)}% to liq.` : ''}</span>
+      </td>
+      <td class="num">${held}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderExecutions(data) {
+  const executions = Array.isArray(data.executions) ? data.executions.slice(0, 20) : [];
+  const body = $('executions-body');
+  if (!executions.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty-row">No executions recorded yet.</td></tr>';
+    return;
+  }
+  body.innerHTML = executions.map(execution => {
+    const action = String(execution.action || '').toLowerCase();
+    const actionClass = action === 'open'
+      ? 'open'
+      : (action === 'close' ? 'close' : (action === 'resize' ? 'resize' : 'other'));
+    const actionLabel = action ? action.toUpperCase() : 'OTHER';
+    const residual = numberValue(execution.residual_delta_usd);
+    const residualTone = Math.abs(residual) >= 250 ? 'neg' : (Math.abs(residual) >= 100 ? 'warn' : '');
+    return `<tr title="${esc(execution.clips || 0)} clips · ${esc(execution.requotes || 0)} requotes">
+      <td>${timestampShort(execution.ts)}</td>
+      <td><span class="symbol">${esc(execution.ticker)}</span></td>
+      <td><span class="badge ${actionClass}">${actionLabel}</span></td>
+      <td class="num">${esc(execution.ibkr_filled_shares)} @ ${money(execution.ibkr_avg_px)}</td>
+      <td class="num">${esc(execution.hl_filled_qty)} @ ${money(execution.hl_avg_px)}</td>
+      <td class="num ${signClass(execution.realized_basis_bps)}">${numberValue(execution.realized_basis_bps) >= 0 ? '+' : ''}${numberValue(execution.realized_basis_bps).toFixed(1)} bp</td>
+      <td class="num ${residualTone}">${money(residual, true)}</td>
+      <td class="num neg">${money(-Math.abs(numberValue(execution.total_fees_usd)), true)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function render(data) {
+  dashboardData = data;
+  updateStatus(data);
+  if (!data.initialized || !data.summary) {
+    $('uninit-box').hidden = false;
+    $('main-content').hidden = true;
+    return;
+  }
+  $('uninit-box').hidden = true;
+  $('main-content').hidden = false;
+  renderKpis(data);
+  renderSettledPanel(data);
+  renderRiskPanel(data);
+  renderPositions(data);
+  renderExecutions(data);
+  updatePerformanceCopy();
+  drawPerformanceChart();
+  drawAttributionChart();
+}
+
+async function fetchDashboard(forceFresh = false) {
+  if (loading) return;
+  loading = true;
+  const button = $('refresh-btn');
+  if (forceFresh) {
+    button.disabled = true;
+    button.textContent = 'Refreshing...';
+  }
+  try {
+    let response = null;
+    if (IS_STATIC) {
+      if (forceFresh && DASHBOARD_CFG.freshUrl) {
+        try {
+          const fresh = await fetch(DASHBOARD_CFG.freshUrl, {
+            headers: { Accept: 'application/vnd.github.raw+json' },
+            cache: 'no-store',
+          });
+          if (fresh.ok) response = fresh;
+        } catch (_) {
+          // Fall back to the raw snapshot URL.
+        }
+      }
+      if (!response) {
+        const separator = DASHBOARD_CFG.dataUrl.includes('?') ? '&' : '?';
+        response = await fetch(`${DASHBOARD_CFG.dataUrl}${separator}t=${Date.now()}`, { cache: 'no-store' });
+      }
+    } else {
+      response = await fetch(DASHBOARD_CFG.dataUrl || '/api/state', { cache: 'no-store' });
+    }
+    if (!response || !response.ok) throw new Error(`Dashboard request failed (${response ? response.status : 'no response'})`);
+    render(await response.json());
+  } catch (error) {
+    console.error('Failed to load TradFi dashboard:', error);
+    $('meta').textContent = `Dashboard unavailable · ${error.message}`;
+    $('heartbeat-dot').className = 'dot stale';
+    $('heartbeat-text').textContent = 'Connection error';
+  } finally {
+    loading = false;
+    if (forceFresh) {
+      button.disabled = false;
+      button.textContent = IS_STATIC ? 'Reload snapshot' : 'Refresh now';
+    }
   }
 }
-refresh(true);
-setInterval(() => refresh(false), (window.TRADFI_DASHBOARD_CONFIG && window.TRADFI_DASHBOARD_CONFIG.pollMs) || 15000);
+
+function togglePolling() {
+  autoRefresh = !autoRefresh;
+  if (pollTimer) clearInterval(pollTimer);
+  if (autoRefresh) pollTimer = setInterval(() => fetchDashboard(false), POLL_MS);
+  $('poll-btn').textContent = autoRefresh ? `UI Poll: ${Math.round(POLL_MS / 1000)}s` : 'UI Poll: OFF';
+}
+
+document.querySelectorAll('.tab[data-mode]').forEach(button => {
+  button.addEventListener('click', () => setChartMode(button.dataset.mode));
+});
+$('refresh-btn').addEventListener('click', () => fetchDashboard(true));
+$('poll-btn').addEventListener('click', togglePolling);
+$('performance-chart').addEventListener('mousemove', renderPerformanceTooltip);
+$('performance-chart').addEventListener('mouseleave', () => {
+  $('performance-tip').style.display = 'none';
+  drawPerformanceChart();
+});
+$('attribution-chart').addEventListener('mousemove', renderAttributionTooltip);
+$('attribution-chart').addEventListener('mouseleave', () => {
+  $('attribution-tip').style.display = 'none';
+  drawAttributionChart();
+});
+window.addEventListener('resize', () => {
+  if (dashboardData) {
+    drawPerformanceChart();
+    drawAttributionChart();
+  }
+});
+
+if (IS_STATIC) {
+  $('refresh-btn').textContent = 'Reload snapshot';
+}
+$('poll-btn').textContent = `UI Poll: ${Math.round(POLL_MS / 1000)}s`;
+fetchDashboard(IS_STATIC);
+pollTimer = setInterval(() => fetchDashboard(false), POLL_MS);
 </script>
 </body>
 </html>
